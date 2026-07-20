@@ -11,7 +11,7 @@ const notoSansMono = Noto_Sans_Mono({
 
 export const metadata: Metadata = {
   title: "Pi Agent Web",
-  description: "Pi Coding Agent Web Interface",
+  description: "Pi 编程助手 Web 界面",
 };
 
 export default function RootLayout({

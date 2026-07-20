@@ -6,6 +6,7 @@ import { cacheSessionPath, invalidateSessionListCache } from "./session-reader";
 import type { SlashCommandInfo } from "@earendil-works/pi-coding-agent";
 import type { AgentSessionLike, ExtensionUiContextLike, ToolInfo } from "./pi-types";
 import type { ExtensionUiRequest, ExtensionUiResponse, ExtensionWidgetItem } from "./types";
+import { t } from "@/lib/i18n";
 
 // ============================================================================
 // Types
@@ -193,7 +194,7 @@ export class AgentSessionWrapper {
             id: randomUUID(),
             method: "notify",
             notifyType: "warning",
-            message: "Extension requested shutdown, but shutdown is not supported in pi-web.",
+            message: t("hooks.extShutdownUnsupported"),
           } as ExtensionUiRequest as AgentEvent),
           onError: (error) => this.emit({
             type: "extension_error",
@@ -337,7 +338,7 @@ export class AgentSessionWrapper {
       case "set_model": {
         const { provider, modelId } = command as { provider: string; modelId: string };
         const model = this.inner.modelRuntime.getModel(provider, modelId);
-        if (!model) throw new Error(`Model not found: ${provider}/${modelId}`);
+        if (!model) throw new Error(t("hooks.modelNotFound", { provider, modelId }));
         await this.inner.setModel(model);
         invalidateModelsCache();
         invalidateSessionListCache();
@@ -350,10 +351,10 @@ export class AgentSessionWrapper {
         const currentSessionFile = this.inner.sessionFile;
 
         if (!sessionManager.isPersisted()) return { cancelled: true };
-        if (!currentSessionFile) throw new Error("Persisted session is missing a session file");
+        if (!currentSessionFile) throw new Error(t("hooks.forkNoFile"));
 
         const entry = sessionManager.getEntry(entryId);
-        if (!entry) throw new Error("Invalid entry ID for forking");
+        if (!entry) throw new Error(t("hooks.forkInvalidEntry"));
 
         const sessionDir = sessionManager.getSessionDir();
         let newSessionFile: string;
@@ -367,7 +368,7 @@ export class AgentSessionWrapper {
           // Fork after some history: copy path up to (but not including) the fork point
           const sourceManager = SessionManager.open(currentSessionFile, sessionDir);
           const forkedPath = sourceManager.createBranchedSession(entry.parentId);
-          if (!forkedPath) throw new Error("Failed to create forked session");
+          if (!forkedPath) throw new Error(t("hooks.forkFailed"));
           newSessionFile = forkedPath;
         }
 
@@ -408,7 +409,7 @@ export class AgentSessionWrapper {
 
       case "set_session_name": {
         const name = (command.name as string | undefined)?.trim();
-        if (!name) throw new Error("Session name cannot be empty");
+        if (!name) throw new Error(t("hooks.nameEmpty"));
         this.inner.setSessionName(name);
         invalidateSessionListCache();
         return null;
@@ -528,7 +529,7 @@ export class AgentSessionWrapper {
       }
 
       default:
-        throw new Error(`Unsupported command: ${type}`);
+        throw new Error(t("hooks.unsupportedCmd", { type }));
     }
   }
 
@@ -575,7 +576,7 @@ export class AgentSessionWrapper {
     try {
       lines = custom.component.render(custom.width);
     } catch (error) {
-      lines = [`Extension custom UI render failed: ${error instanceof Error ? error.message : String(error)}`];
+      lines = [t("hooks.customUiFailed", { error: error instanceof Error ? error.message : String(error) })];
     }
     const event = {
       type: "extension_ui_request",
@@ -844,7 +845,7 @@ export class AgentSessionWrapper {
       get theme() { return PLAIN_TEXT_THEME; },
       getAllThemes: () => [],
       getTheme: () => undefined,
-      setTheme: () => ({ success: false, error: "Theme switching is not supported in pi-web extension UI yet" }),
+      setTheme: () => ({ success: false, error: t("hooks.themeUnsupported") }),
       getToolsExpanded: () => false,
       setToolsExpanded: () => {},
     };
