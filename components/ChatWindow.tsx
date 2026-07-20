@@ -12,6 +12,7 @@ import { useAudio } from "@/hooks/useAudio";
 import { useDragDrop } from "@/hooks/useDragDrop";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { SessionStatsInfo } from "@/lib/pi-types";
+import { useT, t as i18nT } from "@/lib/i18n";
 import {
   captureScrollDistance,
   getNextVisibleCount,
@@ -38,15 +39,15 @@ interface Props {
 
 function phaseLabel(phase: AgentPhase): string {
   if (phase?.kind === "running_tools") {
-    const names = phase.tools.map((t) => t.name);
-    if (names.length === 0) return "Running tool...";
-    if (names.length === 1) return `Running ${names[0]}...`;
-    if (names.length <= 3) return `Running ${names.join(", ")}...`;
-    return `Running ${names.slice(0, 2).join(", ")} (+${names.length - 2})...`;
+    const names = phase.tools.map((tool) => tool.name);
+    if (names.length === 0) return i18nT("chat.phaseRunningTool", { name: "tool" });
+    if (names.length === 1) return i18nT("chat.phaseRunningTool", { name: names[0] });
+    if (names.length <= 3) return i18nT("chat.phaseRunningTool", { name: names.join(", ") });
+    return i18nT("chat.phaseRunningTools", { name: names.slice(0, 2).join(", "), count: names.length - 2 });
   }
-  if (phase?.kind === "waiting_model") return "Waiting for model...";
-  if (phase?.kind === "running_command") return "Running command...";
-  return "Thinking...";
+  if (phase?.kind === "waiting_model") return i18nT("chat.phaseWaitingModel");
+  if (phase?.kind === "running_command") return i18nT("chat.phaseRunningCommand");
+  return i18nT("chat.phaseThinking");
 }
 
 const CHAT_MINIMAP_WIDTH = 36;
@@ -99,8 +100,9 @@ function withAssistantBlocks(
 
 function ProcessDetailsGroup({ messageCount, toolCallCount, children }: { messageCount: number; toolCallCount: number; children: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
-  const parts = ["Process details", `${messageCount} ${messageCount === 1 ? "message" : "messages"}`];
-  if (toolCallCount > 0) parts.push(`${toolCallCount} ${toolCallCount === 1 ? "tool call" : "tool calls"}`);
+  const t = useT();
+  const parts = [t("chat.processDetails"), t("chat.message", { count: messageCount })];
+  if (toolCallCount > 0) parts.push(t("chat.toolCall", { count: toolCallCount }));
 
   return (
     <div style={{ marginBottom: 14 }}>
@@ -122,7 +124,7 @@ function ProcessDetailsGroup({ messageCount, toolCallCount, children }: { messag
           fontSize: 12,
           textAlign: "left",
         }}
-        title={expanded ? "Collapse process details" : "Expand process details"}
+        title={expanded ? t("chat.collapseProcess") : t("chat.expandProcess")}
       >
         <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, transform: expanded ? "rotate(90deg)" : "none", transition: "transform 0.15s" }}>
           <polyline points="4 2.5 7.5 6 4 9.5" />

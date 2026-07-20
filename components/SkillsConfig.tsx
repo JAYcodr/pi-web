@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useIsMobile } from "@/hooks/useIsMobile";
+import { useT, t as st } from "@/lib/i18n";
 import type {
   SkillInfo as Skill,
   SkillInstallScope,
@@ -29,7 +30,7 @@ function updateKey(skill: Skill): string | null {
 }
 
 function shortVersion(version?: string): string {
-  return version ? version.slice(0, 8) : "unknown";
+  return version ? version.slice(0, 8) : st("common.unknown");
 }
 
 function Toggle({
@@ -41,14 +42,15 @@ function Toggle({
   loading: boolean;
   onToggle: () => void;
 }) {
+  const t = useT();
   return (
     <button
       onClick={onToggle}
       disabled={loading}
       title={
         enabled
-          ? "Visible in model prompt — click to disable"
-          : "Hidden from model prompt — click to enable"
+          ? t("skillsConfig.visibleHint")
+          : t("skillsConfig.hiddenHint")
       }
       style={{
         flexShrink: 0,
@@ -106,6 +108,7 @@ function SkillDetail({
   onCheckUpdate: () => void;
   onUpdate: () => void;
 }) {
+  const t = useT();
   const label = sourceLabel(skill);
   const enabled = !skill.disableModelInvocation;
 
@@ -135,7 +138,7 @@ function SkillDetail({
               label === "project" ? "rgba(99,102,241,0.8)" : "var(--text-dim)",
           }}
         >
-          {label}
+          {label === "global" ? t("skillsConfig.sourceGlobal") : label === "project" ? t("skillsConfig.sourceProject") : t("skillsConfig.sourcePath")}
         </span>
         <span
           style={{
@@ -167,7 +170,7 @@ function SkillDetail({
           <span
             style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}
           >
-            Source
+            {t("skillsConfig.sourceLabel")}
           </span>
           <a
             href={skill.install.skillsShUrl}
@@ -204,7 +207,7 @@ function SkillDetail({
           <span
             style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}
           >
-            Version
+            {t("common.version")}
           </span>
           <div
             style={{
@@ -238,7 +241,7 @@ function SkillDetail({
                   fontSize: 11,
                 }}
               >
-                Check
+                {t("common.check")}
               </button>
             )}
             {updateStatus?.state === "update-available" && (
@@ -267,12 +270,12 @@ function SkillDetail({
                 }}
               >
                 {checkingUpdate
-                  ? "Checking..."
+                  ? t("skillsConfig.checkingUpdates")
                   : updateStatus?.state === "up-to-date"
-                    ? "Up to date"
+                    ? t("skillsConfig.upToDate")
                     : updateStatus?.state === "unsupported"
-                        ? "Automatic checks unavailable"
-                        : updateStatus?.message || "Check failed"}
+                        ? t("skillsConfig.autoCheckUnavailable")
+                        : updateStatus?.message || t("skillsConfig.checkFailed")}
               </span>
             )}
             {updateStatus?.state === "update-available" && (
@@ -291,7 +294,7 @@ function SkillDetail({
                   fontWeight: 600,
                 }}
               >
-                {updating ? "Updating..." : "Update"}
+                {updating ? t("skillsConfig.updating") : t("skillsConfig.update")}
               </button>
             )}
           </div>
@@ -305,7 +308,7 @@ function SkillDetail({
         <span
           style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}
         >
-          Name
+          {t("common.name")}
         </span>
         <span
           style={{
@@ -322,7 +325,7 @@ function SkillDetail({
         <span
           style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 500 }}
         >
-          Description
+          {t("common.description")}
         </span>
         <span
           style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6 }}
@@ -354,6 +357,7 @@ function AddSkillPanel({
   );
   const [scope, setScope] = useState<"global" | "project">("global");
   const inputRef = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -379,7 +383,7 @@ function AddSkillPanel({
         return;
       }
       setResults(d.results ?? []);
-      if ((d.results ?? []).length === 0) setSearchError("No skills found");
+      if ((d.results ?? []).length === 0) setSearchError(t("skillsConfig.noSkills"));
     } catch (e) {
       setSearchError(String(e));
     } finally {
@@ -432,7 +436,7 @@ function AddSkillPanel({
         }}
       >
         <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>
-          Add Skill
+          {t("skillsConfig.addSkill")}
         </div>
 
         {/* Search row */}
@@ -444,7 +448,7 @@ function AddSkillPanel({
             onKeyDown={(e) => {
               if (e.key === "Enter") search(query);
             }}
-            placeholder="e.g. react, testing, deploy"
+            placeholder={t("skillsConfig.searchPlaceholder")}
             style={{
               flex: 1,
               padding: "7px 10px",
@@ -471,7 +475,7 @@ function AddSkillPanel({
               flexShrink: 0,
             }}
           >
-            {searching ? "Searching…" : "Search"}
+            {searching ? t("skillsConfig.searching") : t("common.search")}
           </button>
         </div>
 
@@ -502,7 +506,7 @@ function AddSkillPanel({
                     s === "global" ? "1px solid var(--border)" : "none",
                 }}
               >
-                {s}
+                {s === "global" ? t("skillsConfig.sourceGlobal") : t("skillsConfig.sourceProject")}
               </button>
             ))}
           </div>
@@ -606,7 +610,7 @@ function AddSkillPanel({
                           textDecoration: "none",
                         }}
                       >
-                        skills.sh ↗
+                        {t("skillsConfig.skillsShLink")}
                       </a>
                     )}
                   </div>
@@ -637,10 +641,10 @@ function AddSkillPanel({
                   }}
                 >
                   {isInstalled
-                    ? "✓ Installed"
+                    ? `✓ ${t("common.installDone")}`
                     : isInstalling
-                      ? "Installing…"
-                      : "Install"}
+                      ? t("common.installing")
+                      : t("common.install")}
                 </button>
               </div>
             );
@@ -652,7 +656,7 @@ function AddSkillPanel({
           <div
             style={{ fontSize: 13, color: "var(--text-dim)", lineHeight: 1.8 }}
           >
-            Search{" "}
+            {t("common.search")}{" "}
             <a
               href="https://skills.sh"
               target="_blank"
@@ -661,7 +665,7 @@ function AddSkillPanel({
             >
               skills.sh
             </a>{" "}
-            to discover and install skills for your agent.
+            {t("skillsConfig.discoverHint")}
           </div>
         )
       )}
@@ -677,6 +681,7 @@ export function SkillsConfig({
   onClose: () => void;
 }) {
   const isMobile = useIsMobile();
+  const t = useT();
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -886,7 +891,7 @@ export function SkillsConfig({
             <span
               style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}
             >
-              Skills
+              {t("skillsConfig.title")}
             </span>
             <code
               style={{
@@ -942,7 +947,7 @@ export function SkillsConfig({
                     color: "var(--text-muted)",
                   }}
                 >
-                  Loading…
+                  {t("common.loading")}
                 </div>
               ) : error ? (
                 <div
@@ -962,38 +967,38 @@ export function SkillsConfig({
                     color: "var(--text-dim)",
                   }}
                 >
-                  No skills found
+                  {t("skillsConfig.noSkills")}
                 </div>
               ) : (
                 (() => {
                   const groups: { label: string; skills: typeof skills }[] = [];
                   const groupDefinitions = [
                     {
-                      label: "project / skills.sh",
+                      label: `${t("skillsConfig.sourceProject")} / skills.sh`,
                       matches: (skill: Skill) =>
                         sourceLabel(skill) === "project" &&
                         Boolean(skill.install?.skillsShUrl),
                     },
                     {
-                      label: "project",
+                      label: t("skillsConfig.sourceProject"),
                       matches: (skill: Skill) =>
                         sourceLabel(skill) === "project" &&
                         !skill.install?.skillsShUrl,
                     },
                     {
-                      label: "global / skills.sh",
+                      label: `${t("skillsConfig.sourceGlobal")} / skills.sh`,
                       matches: (skill: Skill) =>
                         sourceLabel(skill) === "global" &&
                         Boolean(skill.install?.skillsShUrl),
                     },
                     {
-                      label: "global",
+                      label: t("skillsConfig.sourceGlobal"),
                       matches: (skill: Skill) =>
                         sourceLabel(skill) === "global" &&
                         !skill.install?.skillsShUrl,
                     },
                     {
-                      label: "path",
+                      label: t("skillsConfig.sourcePath"),
                       matches: (skill: Skill) => sourceLabel(skill) === "path",
                     },
                   ];
@@ -1087,7 +1092,7 @@ export function SkillsConfig({
                                 if (status?.state !== "update-available") return null;
                                 return (
                                   <span
-                                    title="Update available"
+                                    title={t("skillsConfig.updateAvailable")}
                                     style={{
                                       color: "#d97706",
                                       fontSize: 13,
@@ -1150,7 +1155,7 @@ export function SkillsConfig({
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
-                Add skill
+                {t("skillsConfig.addSkill")}
               </div>
             </div>
           </div>
@@ -1210,7 +1215,7 @@ export function SkillsConfig({
                   fontSize: 13,
                 }}
               >
-                Select a skill
+                {t("skillsConfig.selectSkill")}
               </div>
             )}
           </div>
@@ -1246,23 +1251,21 @@ export function SkillsConfig({
                   fontSize: 12,
                 }}
               >
-                {checkingAll ? "Checking..." : "Check updates"}
+                {checkingAll ? t("skillsConfig.checkingUpdates") : t("skillsConfig.checkUpdates")}
               </button>
             )}
             {Object.values(updateStatuses).filter(
               (status) => status.state === "update-available",
             ).length > 0 && (
               <span style={{ fontSize: 12, color: "#d97706" }}>
-                {
-                  Object.values(updateStatuses).filter(
+                {(() => {
+                  const count = Object.values(updateStatuses).filter(
                     (status) => status.state === "update-available",
-                  ).length
-                }{" "}
-                {Object.values(updateStatuses).filter(
-                  (status) => status.state === "update-available",
-                ).length === 1
-                  ? "update"
-                  : "updates"}
+                  ).length;
+                  return count === 1
+                    ? t("skillsConfig.updateOne", { count })
+                    : t("skillsConfig.updateMany", { count });
+                })()}
               </span>
             )}
           </div>
@@ -1278,7 +1281,7 @@ export function SkillsConfig({
               fontSize: 13,
             }}
           >
-            Close
+            {t("common.close")}
           </button>
         </div>
       </div>

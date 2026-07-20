@@ -8,6 +8,7 @@ import { closeSync, openSync, readSync } from "fs";
 import { normalize as normalizePath } from "path";
 import type { AgentMessage, SessionEntry, SessionHeader, SessionInfo, SessionContext } from "./types";
 import type { SessionEntry as PiSessionEntry, SessionInfo as PiSessionInfo } from "@earendil-works/pi-coding-agent";
+import { t } from "@/lib/i18n";
 import { normalizeToolCalls } from "./normalize";
 import { resolveProject, type ProjectInfo } from "./worktree";
 
@@ -37,7 +38,7 @@ async function loadAllSessions(): Promise<SessionInfo[]> {
       created: s.created instanceof Date ? s.created.toISOString() : String(s.created),
       modified: s.modified instanceof Date ? s.modified.toISOString() : String(s.modified),
       messageCount: s.messageCount,
-      firstMessage: s.firstMessage || "(no messages)",
+      firstMessage: s.firstMessage || t("hooks.noMessages"),
       parentSessionId: s.parentSessionPath ? pathToId.get(normalizePath(s.parentSessionPath)) : undefined,
       projectRoot: project?.projectRoot ?? s.cwd,
       ...(project?.isWorktree && project.branch ? { worktreeBranch: project.branch } : {}),
@@ -275,7 +276,7 @@ function omitToolResultBase64Images(message: AgentMessage): AgentMessage {
   const mimeText = mimes.size > 0 ? `: ${[...mimes].join(", ")}` : "";
   content.push({
     type: "text",
-    text: `[${omitted} tool result image${omitted === 1 ? "" : "s"} omitted from initial history payload${mimeText}, ~${bytes} bytes]`,
+    text: t("hooks.omittedImages", { count: omitted, mime: mimeText, bytes }),
   });
   return { ...message, content };
 }
@@ -317,7 +318,7 @@ function entryToUiMessage(
       if (!entry.summary) return null;
       return {
         role: "user",
-        content: `*The conversation briefly explored another branch and returned with this summary:*\n\n${entry.summary}`,
+        content: t("hooks.branchSummary", { summary: entry.summary }),
         timestamp: parseEntryTimestamp(entry.timestamp),
       };
     case "custom_message":
